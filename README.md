@@ -1,96 +1,91 @@
 # jekyll-index-of
 
-An elegant, searchable directory listing template for Jekyll and GitHub Pages.
+A static, searchable directory for GitHub Pages. Drop files in `public/` to get an index for every folder. Links work without JavaScript. Filtering and sorting run entirely in the browser. Node.js 22 or newer builds the site with no npm dependencies. The historical repository name stays the same.
 
-It turns a content folder (default: `public/`) into an “Index of …” browsing experience with:
-- file/folder listings
-- breadcrumb navigation
-- parent-directory navigation
-- file-type icons
-- in-page search and sorting
+[Use this template](https://github.com/USLTD/jekyll-index-of/generate) · [Live demo](https://usltd.github.io/jekyll-index-of-demo/)
 
-## Use this as a GitHub template
+## Start your own site
 
-1. Click **Use this template**.
-2. Create your new repository.
-3. Add your files under the content root (default: `public/`).
-4. Enable **GitHub Pages** in your new repository and choose **GitHub Actions** as the source.
-5. Push to `main`.
+1. Use the template to create a repository. Clone **your copy** and add files intended for everyone under `public/`. Commit and push to your default branch. An empty folder works too.
+2. From your clone, with Node and [GitHub CLI](https://cli.github.com/) installed and `gh auth login` complete, run the command below. It enables Actions publishing if Pages is off and starts a deployment of the remote default branch.
 
-The included workflow builds and deploys automatically.
-
-## How it works
-
-1. `node generate-directory-listings.js` scans your content root recursively.
-2. It generates:
-   - `_data/directory.json` (directory metadata)
-   - `index.html` files inside each content directory
-3. Jekyll renders pages using `_layouts/directory.html`.
-
-## Setup
-
-### Prerequisites
-- Node.js 20+
-- Jekyll toolchain for local preview (Ruby + Jekyll)
-
-### Generate listing pages/data
-
-```bash
-node generate-directory-listings.js
+```sh
+node scripts/setup-pages.js
 ```
 
-### Local preview
+You can also select **Settings → Pages → Source → GitHub Actions**, then open **Actions → Pages → Run workflow**. A new repository without Pages enabled still runs its build checks. GitHub reserves initial site enablement for an authorized owner or maintainer. The setup script leaves existing branch publishing, domain and HTTPS settings alone.
 
-```bash
-jekyll serve
+Future pushes publish automatically from your default branch. Other branches only build and test. Copies use their own generator, bundled icons and local workflows. You do not need upstream tags, a sync token, Ruby, a package install, or a repository named `main`. Set the Actions repository variable `CONTENT_ROOT` to use a different public subdirectory. For a custom domain, configure it under Pages and at your DNS provider.
+
+## Preview your changes
+
+```sh
+node --test test/*.test.js
+node generate-site.js
+python3 -m http.server 4000 --bind 127.0.0.1 --directory _site
 ```
 
-Then open `http://localhost:4000`.
+Open [localhost](http://127.0.0.1:4000/). Python is optional, any local static server works. Serve only `_site/`. The generator replaces this entire disposable folder on subsequent builds. It refuses overlapping source paths, symlink destinations and nonempty folders without its marker. Keep personal files outside it.
 
-## Configuration
+| Option | Purpose |
+| --- | --- |
+| `--content ./public` | Input directory. Defaults to `CONTENT_ROOT` or `public`. |
+| `--content-name public` | URL prefix. Defaults to the input folder name. |
+| `--base-path /project/` | Site path without host. Actions discovers this automatically. |
+| `--out ./_site` | Separate output directory. |
+| `--allow-list .github/public-files.json` | Require an exact list of published source files. |
+| `--cname CNAME` | Copy a domain file. The generator detects one in the working directory. |
 
-### `content_root`
+## What goes online
 
-Default content root is `public`.
+All published bytes and shortcut destinations are public, even with a private source repository. Keep confidential material and credentials outside the content root. A hidden link, robots directive or password prompt in JavaScript cannot protect a download.
 
-You can change it in `_config.yml`:
+- Only the selected tree, the generated pages, required assets, `health.json` and an optional `CNAME` go into the site. Names starting with a period or underscore, `private`, `Thumbs.db`, `desktop.ini` and names ending in `~` are excluded at every level.
+- For stricter control, commit a JSON array of exact public paths such as `["notes/report.pdf","links/home.URL"]` to `.github/public-files.json`. The workflow checks it automatically. Set `require_file_list: true` in the caller to fail if the list disappears. Missing and unexpected files stop publication.
+- Internal symlinks resolve to real, published content. Directory aliases use their canonical URL. Broken, external and excluded targets fail the build. Strict lists reject symlinks.
+- File dates use a NUL-delimited Git history scan. A folder shows the newest date among its descendants. Untracked files fall back to filesystem modification dates. The scan grows with history.
+- A plain `index.html` stays intact. A simple former `layout: directory` page can append plain HTML below the table. Convert Liquid expressions and other Jekyll layouts before upgrading. Keep only trusted HTML on your site.
 
-```yml
-content_root: public
+## Windows Internet shortcuts
+
+Save a file such as `public/links/Home.URL` in UTF-8 or BOM-marked UTF-16.
+
+```ini
+[InternetShortcut]
+URL=https://example.org/
 ```
 
-Or override for generation with an environment variable:
+The listing links directly to the destination. The original path offers a normalized Windows shortcut with only the URL. Web links also get a shareable path such as `/go/links/Home/` under the site's base path. This serves an HTML redirect with a clickable fallback. HTTP status redirects require a redirect-capable host. Never put passwords, API keys or private signed links inside shortcuts.
 
-```bash
-CONTENT_ROOT=downloads node generate-directory-listings.js
+The generator also accepts a single URL on its own line. For `mailto`, `tel`, `ftp` and `magnet` the listing warns before launching another application with JavaScript enabled. A visible notice remains without JavaScript. Other schemes, embedded credentials, oversized shortcuts and malformed URLs stop the build.
+
+## Use the workflow from an existing project
+
+Put this in `.github/workflows/pages.yml` and enable GitHub Actions as the Pages source. Replace `COMMIT_SHA` with one reviewed full commit ID containing the deploy workflow. The called workflow uses the same revision for its generator. This integration targets GitHub.com.
+
+```yaml
+name: Pages
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  site:
+    uses: USLTD/jekyll-index-of/.github/workflows/deploy.yml@COMMIT_SHA
+    with:
+      content_root: public
 ```
 
-When changing `content_root`, move your files/folders to that directory.
+The optional `track_latest` setting follows the engine's main branch for a rolling demo. Leave it off for pinned sites. Only the original upstream project can trigger its public demo through the optional `DEMO_SYNC_TOKEN` after deployment. No downstream private access is needed.
 
-### Symlinks
+## Appearance and maintenance
 
-Symlink handling is intentionally conservative so that builds stay reproducible and safe:
+- `templates/` and `assets/style.css` define the compact directory, breadcrumbs and error page. Narrow screens wrap the filename and put the date and size on the second line. Older browsers retain the plain HTML table.
+- `icons.json` maps exact names, compound suffixes and extensions. The 16×16 PNGs are bundled. Run `node scripts/fetch-icons.js --check` to verify them or `node scripts/fetch-icons.js` to fetch missing artwork. Commit new icons to keep offline builds working.
+- No forced protocol upgrade is included. Use HTTPS when sending any credentials. Never add logins to the public HTTP directory.
 
-- **File symlinks** inside the content root are listed (marked as symlinks) and served like normal files.
-- **Directory symlinks** are listed, but never traversed — they link straight to their target's canonical listing page.
-- **Symlinks pointing outside the content root** are skipped entirely (GitHub Pages would never publish their targets anyway).
-- **Broken symlinks** and **circular directory symlinks** are reported as build breakers — remove or repair them, otherwise the Jekyll build fails with a filesystem error.
-
-### Custom `index.html` pages
-
-You can drop your own `index.html` into any content directory. The generator preserves user-authored pages and never overwrites them; generated pages are refreshed on every run. If your page uses `layout: directory`, its body content is rendered below the file table.
-
-## Customization
-
-- Layout and styles: `_layouts/directory.html`
-- File extension → icon mapping: `_includes/icon_mapper.html`
-- Root redirect page: `index.html`
-- Icons: `assets/icons/` — all referenced icons (FatCow pack, CC BY 3.0) are committed to the repository, so a fresh clone builds and previews correctly without waiting for CI. The *Fetch missing FatCow icons* workflow keeps the set in sync automatically whenever the layout, mapper, or 404 page change.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-## Author
-
-Original repository author: Luka Mamukashvili.
+Code by Luka Mamukashvili, [MIT](LICENSE). [FatCow icons](https://github.com/gammasoft/fatcow) by FatCow Web Hosting, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

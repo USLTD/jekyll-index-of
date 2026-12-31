@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Redirecting...</title>
+    <link rel="icon" type="image/png" href="{{BASE_URL}}assets/icons/folder.png">
+    <meta http-equiv="refresh" content="0; url={{ROOT_URL}}">
+    <script>
+        if (window.location && window.location.replace) {
+            window.location.replace({{ROOT_URL_JSON}});
+        } else {
+            window.location = {{ROOT_URL_JSON}};
+        }
+    </script>
+    <style>
+        :root { color-scheme: light dark; }
+        body {
+            font-family: ui-sans-serif, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f5f6f8;
+            color: #666666;
+            text-align: center;
+            display: block;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh; box-sizing: border-box; overflow-wrap: anywhere;
+            margin: 0;
+            padding: 2rem 1rem;
+        }
+        a { color: #0366d6; }
+        @media (prefers-color-scheme: dark) {
+            body { background-color: #121212; color: #999999; }
+            a { color: #66b2ff; }
+        }
+    </style>
+</head>
+<body>
+    <p role="main">Continue to <a href="{{ROOT_URL}}">{{ROOT_URL}}</a></p>
+</body>
+</html>

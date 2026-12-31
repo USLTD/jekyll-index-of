@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Index of {{PAGE_TITLE}}</title>
+    <link rel="icon" type="image/png" href="{{BASE_URL}}assets/icons/folder.png">
+    <link rel="stylesheet" href="{{BASE_URL}}assets/style.css">
+</head>
+<body>
+    <div class="container" id="directory">
+        <div role="main">
+            <div class="header">
+                <img class="icon" src="{{BASE_URL}}assets/icons/server.png" width="16" height="16" alt="">
+                <h1>Index of <span class="path">{{BREADCRUMBS}}</span></h1>
+            </div>
+            {{NOSCRIPT_NOTICE}}
+            {{TOOLBAR}}
+            <div class="table-wrapper">{{TABLE_OR_EMPTY}}</div>
+            <div class="status" role="status" aria-live="polite" aria-atomic="true" id="resultCount">{{COUNT}}</div>
+            {{EXTRA}}
+        </div>
+        <div class="footer" role="contentinfo">
+            <a href="https://github.com/gammasoft/fatcow" rel="noopener noreferrer">FatCow icons</a> by FatCow Web Hosting &middot;
+            <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener noreferrer">CC BY 3.0</a>
+        </div>
+    </div>
+    {{CONFIRM_MODAL}}
+    <script src="{{BASE_URL}}assets/directory.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+name: Build a directory and publish to Pages
+
+on:
+  workflow_call:
+    inputs:
+      content_root:
+        type: string
+        default: public
+      require_file_list:
+        type: boolean
+        default: false
+      track_latest:
+        description: Use the public engine's main branch for a rolling demo
+        type: boolean
+        default: false
+    outputs:
+      page_url:
+        value: ${{ jobs.deploy.outputs.page_url }}
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      ready: ${{ steps.source.outputs.ready }}
+    steps:
+      - name: Check out the site and its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: site
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the generator at the reusable workflow revision
+        if: job.workflow_repository != github.repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ inputs.track_latest && 'main' || job.workflow_sha }}
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify the generator and its 16px icons
+        env:
+          ENGINE: ${{ job.workflow_repository == github.repository && 'site' || 'engine' }}
+        run: |
+          cd "$ENGINE"
+          node scripts/fetch-icons.js
+          node scripts/fetch-icons.js --check
+          node --test test/*.test.js
+      - name: Detect the publishing source on the default branch
+        id: source
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
+          if [[ "$enabled" != true ]]; then
+            echo "::notice::First build only. Run node scripts/setup-pages.js in your clone to enable Pages and publish."
+            echo "To publish, run \`node scripts/setup-pages.js\` in your clone or choose [GitHub Actions in Pages settings]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages) and run Pages again." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          if [[ "$mode" != workflow ]]; then
+            echo "::error::Set the Pages source to GitHub Actions in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages"
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Resolve project or custom domain path
+        if: steps.source.outputs.ready == 'true'
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Generate only the public tree
+        env:
+          ENGINE: ${{ job.workflow_repository == github.repository && 'site' || 'engine' }}
+          CONTENT_ROOT: ${{ inputs.content_root }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path || '/' }}
+          REQUIRE_LIST: ${{ inputs.require_file_list }}
+        run: node "$ENGINE/scripts/build-pages.js"
+      - name: Upload the completed build
+        if: steps.source.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+          include-hidden-files: false
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy the Pages artifact
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

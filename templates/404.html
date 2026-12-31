@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>404 - Page Not Found</title>
+    <link rel="icon" type="image/png" href="{{BASE_URL}}assets/icons/folder.png">
+    <link rel="stylesheet" href="{{BASE_URL}}assets/style.css">
+    <noscript>
+        <style>
+            .js-only { display: none !important; }
+        </style>
+    </noscript>
+</head>
+<body class="error-page">
+    <div class="error-card" role="main">
+        <h1>404</h1>
+        <h2>Directory / Page Not Found</h2>
+        <p>The file or directory you are looking for might have been removed, had its name changed, or is temporarily unavailable.</p>
+
+        <div class="button-group">
+            <button type="button" id="backBtn" class="btn js-only" onclick="history.back()">
+                <img class="icon" src="{{BASE_URL}}assets/icons/arrow_left.png" alt="" aria-hidden="true">
+                Go Back
+            </button>
+            <button type="button" class="btn js-only" onclick="location.reload()">
+                <img class="icon" src="{{BASE_URL}}assets/icons/arrow_refresh.png" alt="" aria-hidden="true">
+                Retry
+            </button>
+            <a href="{{BASE_URL}}" class="btn">
+                <img class="icon" src="{{BASE_URL}}assets/icons/house.png" alt="" aria-hidden="true">
+                Homepage
+            </a>
+        </div>
+
+        <div class="footer">
+            Icons: <a href="https://github.com/gammasoft/fatcow" target="_blank" rel="noopener noreferrer">FatCow Icon Pack</a> by FatCow Web Hosting / Licensed under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>
+        </div>
+    </div>
+    <script>
+        (function() {
+            var backBtn = document.getElementById('backBtn');
+            if (backBtn && window.history && window.history.length <= 1) {
+                backBtn.style.display = 'none';
+            }
+        })();
+    </script>
+</body>
+</html>
